@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Processor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f0f23;
+            --bg-panel: #1a1a2e;
+            --bg-panel-light: #252542;
+            --accent-green: #00ff88;
+            --accent-pink: #ff6b9d;
+            --accent-cyan: #00d4ff;
+            --accent-yellow: #ffd93d;
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --border-color: #3d3d5c;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            font-size: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .pixel-border {
+            border: 4px solid var(--border-color);
+            box-shadow:
+                0 0 0 4px var(--bg-dark),
+                0 0 0 8px var(--border-color),
+                4px 4px 0 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .pixel-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            padding: 16px 24px;
+            border: 4px solid;
+            cursor: pointer;
+            transition: all 0.1s;
+            text-transform: uppercase;
+        }
+
+        .pixel-btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .pixel-btn:active {
+            transform: translate(4px, 4px);
+        }
+
+        .pixel-btn-green {
+            background: var(--accent-green);
+            color: var(--bg-dark);
+            border-color: #00cc6a;
+            box-shadow: 4px 4px 0 0 #008844;
+        }
+
+        .pixel-btn-green:hover {
+            background: #33ffaa;
+        }
+
+        .pixel-btn-green:disabled {
+            background: #555;
+            border-color: #444;
+            color: #777;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .pixel-btn-red {
+            background: var(--accent-pink);
+            color: var(--bg-dark);
+            border-color: #cc5580;
+            box-shadow: 4px 4px 0 0 #993355;
+        }
+
+        .pixel-input {
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+            background: var(--bg-dark);
+            border: 4px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 16px;
+            width: 100%;
+            outline: none;
+        }
+
+        .pixel-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+
+        .pixel-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .glow-green {
+            text-shadow: 0 0 10px var(--accent-green), 0 0 20px var(--accent-green);
+        }
+
+        .glow-pink {
+            text-shadow: 0 0 10px var(--accent-pink), 0 0 20px var(--accent-pink);
+        }
+
+        .doc-card {
+            background: var(--bg-panel);
+            border: 4px solid var(--border-color);
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
+        }
+
+        .doc-card:hover {
+            border-color: var(--accent-yellow);
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0 0 rgba(255, 217, 61, 0.3);
+        }
+
+        .doc-card.expanded {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .doc-detail {
+            background: var(--bg-dark);
+            border: 4px solid var(--accent-cyan);
+            margin-top: 8px;
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-cyan) var(--bg-dark);
+        }
+
+        .doc-detail::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        .doc-detail::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        .doc-detail::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border: 2px solid var(--bg-dark);
+        }
+
+        .dropzone {
+            border: 4px dashed var(--border-color);
+            padding: 32px;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: var(--bg-panel);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 140px;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent-green);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: var(--bg-dark);
+            border: 4px solid var(--border-color);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-green);
+            transition: width 0.3s;
+        }
+
+        .scrollbar-pixel::-webkit-scrollbar {
+            width: 16px;
+        }
+
+        .scrollbar-pixel::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border: 4px solid var(--border-color);
+        }
+
+        .scrollbar-pixel::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border: 4px solid var(--bg-dark);
+        }
+
+        .blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 0, 0, 0.1) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 2px dashed var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="scanline"></div>
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-4xl">
+            <header class="text-center mb-8">
+                <div class="inline-block mb-4">
+                    <div class="w-16 h-16 mx-auto bg-gradient-to-br from-red-500 to-orange-500 pixel-border" style="clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 50% 100%, 0% 70%);"></div>
+                </div>
+                <h1 class="pixel-font text-2xl md:text-3xl text-yellow-400 glow-green mb-2">
+                    DOC PROCESSOR
+                </h1>
+                <p class="text-cyan-400 text-xl">> UPLOAD // EXTRACT // SEARCH _<span class="blink">_</span></p>
+            </header>
+
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="md:col-span-1">
+                    <div class="bg-panel p-4 pixel-border mb-4" style="background: var(--bg-panel);">
+                        <h2 class="pixel-font text-sm text-pink-400 mb-4">:: UPLOAD ::</h2>
+                        <div id="dropzone" class="dropzone mb-4" style="position: relative;">
+                            <span class="text-4xl mb-2">📁</span>
+                            <p class="text-xl text-muted">DROP PDF HERE</p>
+                            <p class="text-lg text-muted">or click to browse</p>
+                            <input type="file" id="fileInput" accept=".pdf" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                        </div>
+                        <div id="uploadStatus" class="mb-4 hidden">
+                            <p id="fileName" class="text-lg text-cyan-400 truncate text-center mb-2"></p>
+                            <div class="progress-bar">
+                                <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+                            </div>
+                            <p id="uploadPercent" class="text-right text-green-400 mt-1"></p>
+                        </div>
+                        <button id="uploadBtn" class="pixel-btn pixel-btn-green w-full" disabled>
+                            ▲ UPLOAD
+                        </button>
+                    </div>
+
+                    <div class="bg-panel p-4 pixel-border" style="background: var(--bg-panel);">
+                        <h2 class="pixel-font text-sm text-cyan-400 mb-4">:: SEARCH ::</h2>
+                        <input type="text" id="searchInput" placeholder="TYPE TO SEARCH..."
+                            class="pixel-input">
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <div class="bg-panel p-6 pixel-border" style="background: var(--bg-panel);">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="pixel-font text-sm text-yellow-400">:: DOCUMENTS ::</h2>
+                            <span id="docCount" class="text-green-400">0 ENTRIES</span>
+                        </div>
+                        <div id="documentList" class="space-y-4 max-h-[500px] overflow-y-auto scrollbar-pixel pr-2 flex items-center justify-center">
+                            <div class="text-center">
+                                <p class="text-4xl mb-4">📭</p>
+                                <p class="text-muted text-xl">NO DOCUMENTS FOUND</p>
+                                <p class="text-muted text-lg">UPLOAD A PDF TO START</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="text-center mt-8 text-muted">
+                <p class="pixel-font text-xs">POWERED BY █ FASTAPI █ POSTGRESQL █ PDFPLUMBER</p>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        let currentDocId = null;
+        let documents = [];
+        let expandedDocId = null;
+
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const fileName = document.getElementById('fileName');
+        const progressBar = document.getElementById('progressBar');
+        const uploadPercent = document.getElementById('uploadPercent');
+        const searchInput = document.getElementById('searchInput');
+        const documentList = document.getElementById('documentList');
+        const docCount = document.getElementById('docCount');
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) fileInput.files = e.dataTransfer.files;
+            handleFileSelect();
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            if (fileInput.files.length) {
+                const file = fileInput.files[0];
+                if (!file.name.toLowerCase().endsWith('.pdf')) {
+                    alert('⚠️ PDF FILES ONLY!');
+                    return;
+                }
+                fileName.textContent = `> ${file.name}`;
+                uploadStatus.classList.remove('hidden');
+                uploadBtn.disabled = false;
+            }
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadBtn.disabled = true;
+            progressBar.style.width = '30%';
+            uploadPercent.textContent = 'UPLOADING...';
+
+            try {
+                const response = await fetch('/documents', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Upload failed');
+
+                progressBar.style.width = '100%';
+                uploadPercent.textContent = '✓ COMPLETE!';
+
+                setTimeout(() => {
+                    uploadStatus.classList.add('hidden');
+                    uploadBtn.disabled = true;
+                    fileInput.value = '';
+                    progressBar.style.width = '0%';
+                    uploadPercent.textContent = '';
+                }, 1500);
+
+                loadDocuments();
+            } catch (error) {
+                alert('⚠️ ERROR: ' + error.message);
+                uploadBtn.disabled = false;
+            }
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            renderDocuments(query ? documents.filter(d =>
+                d.extracted_text?.toLowerCase().includes(query) ||
+                d.filename.toLowerCase().includes(query)
+            ) : documents);
+        });
+
+        async function loadDocuments() {
+            try {
+                const response = await fetch('/documents');
+                documents = await response.json();
+                renderDocuments(documents);
+            } catch (error) {
+                console.error('Error loading documents:', error);
+            }
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function renderDocuments(docs) {
+            docCount.textContent = `${docs.length} ENTRIE${docs.length !== 1 ? 'S' : ''}`;
+
+            if (!docs.length) {
+                documentList.innerHTML = `
+                    <div class="text-center py-12">
+                        <p class="text-4xl mb-4">📭</p>
+                        <p class="text-muted text-xl">NO DOCUMENTS FOUND</p>
+                        <p class="text-muted text-lg">UPLOAD A PDF TO START</p>
+                    </div>
+                `;
+                return;
+            }
+
+            documentList.innerHTML = docs.map(doc => {
+                const isExpanded = expandedDocId === doc.id;
+                return `
+                    <div>
+                        <div class="doc-card ${isExpanded ? 'expanded' : ''}" onclick="toggleDetail(${doc.id})">
+                            <div class="flex flex-col items-center mb-2">
+                                <span class="text-3xl mb-2">📄</span>
+                                <h3 class="text-xl font-bold" style="color: var(--accent-yellow);">${doc.filename}</h3>
+                                <p class="text-muted">${formatDate(doc.created_at)}</p>
+                            </div>
+                            <p class="text-muted text-lg line-clamp-2">${doc.extracted_text ? doc.extracted_text.substring(0, 150) + '...' : 'NO TEXT EXTRACTED'}</p>
+                            ${doc.summary ? `<p class="text-cyan-400 text-lg mt-1">📝 ${doc.summary.substring(0, 100)}${doc.summary.length > 100 ? '...' : ''}</p>` : ''}
+                            <div class="flex items-center justify-center gap-2 mt-2">
+                                <span class="text-muted text-lg">${isExpanded ? '▼' : '▶'}</span>
+                                <button onclick="event.stopPropagation(); deleteDocument(${doc.id})"
+                                    class="text-muted hover:text-red-400 text-xl transition">🗑</button>
+                            </div>
+                        </div>
+                        ${isExpanded ? `
+                            <div class="doc-detail">
+                                ${doc.summary ? `
+                                    <div class="mb-4">
+                                        <h4 class="pixel-font text-xs text-pink-400 mb-2">:: SUMMARY ::</h4>
+                                        <p class="text-cyan-400 text-lg">${doc.summary}</p>
+                                    </div>
+                                ` : ''}
+                                ${doc.keywords ? `
+                                    <div class="mb-4">
+                                        <h4 class="pixel-font text-xs text-yellow-400 mb-2">:: KEYWORDS ::</h4>
+                                        <p class="text-green-400 text-lg">${doc.keywords}</p>
+                                    </div>
+                                ` : ''}
+                                ${doc.analysis ? `
+                                    <div class="mb-4">
+                                        <h4 class="pixel-font text-xs text-cyan-400 mb-2">:: ANALYSIS ::</h4>
+                                        <pre class="whitespace-pre-wrap text-lg leading-relaxed" style="color: var(--accent-green);">${doc.analysis}</pre>
+                                    </div>
+                                ` : ''}
+                                <div class="mb-4">
+                                    <h4 class="pixel-font text-xs text-muted mb-2">:: EXTRACTED TEXT ::</h4>
+                                    <pre class="whitespace-pre-wrap text-lg leading-relaxed text-muted">${doc.extracted_text || 'NO TEXT EXTRACTED'}</pre>
+                                </div>
+                                <div class="detail-actions">
+                                    <button onclick="copyText(${doc.id})" class="pixel-btn" style="background: var(--accent-cyan); color: var(--bg-dark); border-color: #00a8cc; box-shadow: 2px 2px 0 0 #007799; font-size: 10px; padding: 8px 12px;">
+                                        📋 COPY
+                                    </button>
+                                    <button onclick="event.stopPropagation(); deleteDocument(${doc.id})" class="pixel-btn pixel-btn-red" style="font-size: 10px; padding: 8px 12px;">
+                                        🗑 DELETE
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleDetail = function(id) {
+            expandedDocId = expandedDocId === id ? null : id;
+            renderDocuments(searchInput.value ? documents.filter(d =>
+                d.extracted_text?.toLowerCase().includes(searchInput.value.toLowerCase()) ||
+                d.filename.toLowerCase().includes(searchInput.value.toLowerCase())
+            ) : documents);
+
+            if (expandedDocId) {
+                setTimeout(() => {
+                    const expandedCard = document.querySelector('.doc-card.expanded');
+                    if (expandedCard) {
+                        expandedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }, 50);
+            }
+        };
+
+        window.copyText = function(id) {
+            const doc = documents.find(d => d.id === id);
+            if (doc && doc.extracted_text) {
+                navigator.clipboard.writeText(doc.extracted_text);
+                alert('✓ COPIED TO CLIPBOARD!');
+            }
+        };
+
+        window.deleteDocument = async function(id) {
+            if (!confirm('⚠️ DELETE THIS DOCUMENT?')) return;
+            try {
+                await fetch(`/documents/${id}`, { method: 'DELETE' });
+                if (expandedDocId === id) expandedDocId = null;
+                loadDocuments();
+            } catch (error) {
+                alert('⚠️ DELETE ERROR');
+            }
+        };
+
+        loadDocuments();
+    </script>
+</body>
+</html>
